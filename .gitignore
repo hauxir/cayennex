@@ -11,3 +11,6 @@ erl_crash.dump
 test/fixtures/*/_build/
 test/fixtures/*/deps/
 test/fixtures/*/mix.lock
+
+# ExUnit @tag :tmp_dir
+/tmp/

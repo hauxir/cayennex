@@ -117,6 +117,14 @@ defmodule Cayennex.HotUpgradeE2ETest do
     # --- assert: version flipped, child pruned, surviving state intact -----
     assert running_version(ctx.rel_root) == @v3, "node should report the pruned version"
     assert rpc(ctx.rel_root, "Myapp.Counter.label()") == "v3", "v3 app code is live"
+
+    # The v3 tarball was built on the v2 one, which carries v1's code as its own
+    # relup base. That must not be handed on, or every tarball outgrows the last.
+    v3_libs = tar_lib_dirs(Path.join(ctx.store, "myapp-#{@v3}.tar.gz"))
+    assert "myapp-#{@v3}" in v3_libs
+    assert "myapp-#{@v2}" in v3_libs, "the relup base is there"
+    refute "myapp-#{@v1}" in v3_libs, "the release before the base is not"
+    refute "depapp-#{@dep_v1}" in v3_libs
     assert rpc(ctx.rel_root, "Myapp.Counter.get()") == "3", "state survived the second upgrade"
 
     assert rpc(ctx.rel_root, "inspect(Process.whereis(Myapp.Greeter))") == "nil",
@@ -177,6 +185,18 @@ defmodule Cayennex.HotUpgradeE2ETest do
 
   defp extract(tar, dest) do
     {_, 0} = System.cmd("tar", ["xzf", tar, "-C", dest])
+  end
+
+  defp tar_lib_dirs(tar) do
+    {:ok, entries} = :erl_tar.table(String.to_charlist(tar), [:compressed])
+
+    entries
+    |> Enum.map(&List.to_string/1)
+    |> Enum.flat_map(fn
+      "lib/" <> rest -> [rest |> String.split("/") |> hd()]
+      _ -> []
+    end)
+    |> Enum.uniq()
   end
 
   defp mix(args) do

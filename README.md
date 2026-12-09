@@ -73,7 +73,8 @@ A normal `mix release` now also produces a complete ship tarball at
 MIX_ENV=prod mix release.hot --upfrom=<old_vsn> --old-tarball=<path-to-old.tar.gz>
 ```
 
-This assembles the new release, overlays the old one from `--old-tarball`,
+This assembles the new release, overlays the old one from `--old-tarball`
+(its `releases/<old>` and its applications' `lib/` directories, nothing older),
 generates and hardens `releases/<new>/relup`, and repackages the tarball with the
 relup inside. It exits non-zero on `{:error, :erts_changed}` so your deploy
 script can fall back to a full deploy.
